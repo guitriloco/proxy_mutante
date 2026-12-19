@@ -2,6 +2,7 @@ from fastapi import FastAPI, Header, HTTPException, Query
 import httpx
 import random
 import os
+import secrets
 
 # /SOBERANIA: O front de Batalha
 app = FastAPI(
@@ -14,10 +15,14 @@ app = FastAPI(
 GITHUB_RAW_URL = "https://raw.githubusercontent.com/guitriloco/proxy_mutante/main/"
 
 # /SOMBRA: Catraca de Clientes VIP
-CHAVES_AUTORIZADAS = [
-    "GUILE_MASTER_KEY_001", 
-    "CLIENTE_BETA_999"
-]
+def _carregar_chaves():
+    bruto = os.environ.get("API_KEYS", "")
+    chaves = [c.strip() for c in bruto.split(",") if c.strip()]
+    if not chaves:
+        raise RuntimeError("API_KEYS nao configurado: servico nao sobe sem chaves no ambiente")
+    return chaves
+
+CHAVES_AUTORIZADAS = _carregar_chaves()
 
 # Motor Central de Extração (Evita repetir código nas 3 rotas)
 async def extrair_proxy_tatico(protocolo: str, pais: str, elite: bool):
@@ -44,7 +49,7 @@ async def extrair_proxy_tatico(protocolo: str, pais: str, elite: bool):
 
 # Validador de Blindagem
 def checar_blindagem(api_key: str):
-    if api_key not in CHAVES_AUTORIZADAS:
+    if not api_key or not any(secrets.compare_digest(api_key, chave) for chave in CHAVES_AUTORIZADAS):
         raise HTTPException(status_code=401, detail="Cão de guarda ativado: Chave Inválida ou Ausente.")
 
 # ==============================================================================
